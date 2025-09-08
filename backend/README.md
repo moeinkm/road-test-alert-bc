@@ -236,6 +236,29 @@ docker run --name postgres-dev \
 - `make test` — Run tests
 - `make build` — Build API container only
 
+### Database Seeding Options
+The seed script (`scripts/seed.py`) provides flexible seeding options:
+
+```bash
+# Basic seeding (users + centers)
+pipenv run python scripts/seed.py
+
+# Advanced options:
+pipenv run python scripts/seed.py --help                    # Show all options
+pipenv run python scripts/seed.py --no-users                # Skip user seeding
+pipenv run python scripts/seed.py --no-centers              # Skip center seeding  
+pipenv run python scripts/seed.py --force                   # Force re-seeding
+pipenv run python scripts/seed.py --verbose                 # Enable detailed logging
+
+# Examples:
+pipenv run python scripts/seed.py --no-users --force        # Re-seed only centers
+pipenv run python scripts/seed.py --no-centers --verbose    # Seed only users with verbose output
+```
+
+**What gets seeded:**
+- **Users**: Admin user (`admin@example.com` / `admin123`)
+- **Centers**: ICBC test centers (fetched via crawler)
+
 ### Maintenance
 - `make clean` — Clean up all containers, images, and volumes
 - `make help` — Show all available commands

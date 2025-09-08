@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, Float
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -16,8 +16,8 @@ class Center(Base):
     city = Column(String, nullable=False)
     url = Column(String, unique=True, nullable=False)
     postal_code = Column(String, unique=True, nullable=False)
-    lat = Column(Integer, nullable=False)
-    lng = Column(Integer, nullable=False)
+    lat = Column(Float, nullable=False)
+    lng = Column(Float, nullable=False)
 
     user_preferences = relationship(
         "UserPreference",
