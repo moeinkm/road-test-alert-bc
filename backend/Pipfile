@@ -23,6 +23,7 @@ starlette = "*"
 requests = "*"
 pytest-snapshot = "*"
 pytest-cov = "*"
+stripe = "*"
 
 [dev-packages]
 notebook = "*"

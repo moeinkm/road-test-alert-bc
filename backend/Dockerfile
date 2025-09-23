@@ -33,13 +33,8 @@ ENV ENVIRONMENT=${ENVIRONMENT}
 # Force virtual environment to be created in project directory
 ENV PIPENV_VENV_IN_PROJECT=1
 
-RUN if [ "$ENVIRONMENT" = "local" ]; then \
-        # Local development: install from Pipfile for latest versions
-        pipenv install --dev; \
-    else \
-        # Production: install from Pipfile.lock for reproducible builds
-        pipenv install --deploy --ignore-pipfile; \
-    fi
+# Production: install from Pipfile.lock for reproducible builds
+RUN pipenv install --deploy --ignore-pipfile
 
 # Copy application code
 COPY --chown=app:app . /code

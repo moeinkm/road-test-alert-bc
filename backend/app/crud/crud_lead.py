@@ -1,7 +1,6 @@
 from typing import Type, List
 from uuid import UUID
 
-from fastapi import HTTPException, status
 from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import Column, func
@@ -9,6 +8,10 @@ from sqlalchemy import Column, func
 from app.crud.crud_user import get_centers
 from app.schemas import LeadCreate, UserPreferenceCreate
 from app.models import Center, Lead, UserPreference
+from app.exceptions.lead import (
+    LeadAlreadyExistsError,
+    InvalidCenterIdsError
+)
 
 
 def get_lead_by_email(db: Session, email: str) -> Type[Lead] | None:
@@ -39,10 +42,7 @@ def create_preference(db: Session, lead_id: Column[UUID], preferences: UserPrefe
 def create_lead_with_preference(db: Session, lead_in: LeadCreate, preferences: UserPreferenceCreate) -> Lead:
     existing_lead = get_lead_by_email(db, str(lead_in.email))
     if existing_lead:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Lead with this email already exists"
-        )
+        raise LeadAlreadyExistsError()
 
     new_lead = create_lead(db, lead_in)
     db.flush()
@@ -50,10 +50,7 @@ def create_lead_with_preference(db: Session, lead_in: LeadCreate, preferences: U
 
     centers = get_centers(db, preferences.preferred_centers_ids)
     if len(centers) != len(preferences.preferred_centers_ids):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="One or more invalid test center IDs provided"
-        )
+        raise InvalidCenterIdsError()
 
     new_preference = create_preference(db, new_lead.id, preferences, centers)
     db.commit()

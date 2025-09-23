@@ -24,6 +24,7 @@ class User(Base):
     firstname = Column(String)
     lastname = Column(String)
     hashed_password = Column(String, nullable=False)
+    stripe_customer_id = Column(String(255), unique=True, index=True, nullable=True)
 
     is_active = Column(Boolean, default=True)
 
@@ -31,6 +32,7 @@ class User(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     lead = relationship("Lead", back_populates="user", uselist=False)
+    subscriptions = relationship("Subscription", back_populates="user")
 
 
 class Lead(Base):

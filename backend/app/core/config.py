@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     ICBC_APPOINTMENT_URL: str
     ICBC_TEST_CENTERS_LOCATION_URL: str
 
+    # Stripe configuration
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_TRIAL_PERIOD_DAYS: int = 3
+
     class Config:
         env_file = ENV_FILE_PATH
 

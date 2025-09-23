@@ -6,6 +6,7 @@ from typing import List
 from pydantic import BaseModel, model_validator, EmailStr
 
 from .center import CenterResponse
+from app.exceptions.validation import InvalidDateRangeError as ValidationInvalidDateRangeError
 
 
 class LeadCreate(BaseModel):
@@ -28,7 +29,7 @@ class UserPreferenceCreate(BaseModel):
     @model_validator(mode='after')
     def check_dates(self):
         if self.end_date <= self.start_date:
-            raise ValueError('end_date must be after start_date')
+            raise ValidationInvalidDateRangeError()
         return self
 
 

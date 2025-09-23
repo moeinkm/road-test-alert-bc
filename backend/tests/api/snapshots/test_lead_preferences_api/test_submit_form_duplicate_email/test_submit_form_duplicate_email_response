@@ -1,1 +1,1 @@
-{"detail": "Lead with this email already exists"}
+{"detail": "Lead with this email already exists", "error_code": "LEAD_ALREADY_EXISTS", "type": "lead_error"}

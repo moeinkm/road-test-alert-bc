@@ -8,7 +8,7 @@ from sqlalchemy import Row
 from typing import Optional, List
 
 from app.external_services import notifier
-from app.external_services.availability_serializer import AvailabilityItem, AppointmentDt, DlExam
+from app.external_services.availability_serializer import AvailabilityItem, AppointmentDt, DlExam, AvailabilitySerializer
 from app.schemas.center import CenterResponse
 
 
@@ -342,7 +342,6 @@ class TestAvailabilitySerializerIntegration:
     
     def test_availability_serializer_with_centers(self, centers):
         """Test creating AvailabilitySerializer with centers attached."""
-        from app.external_services.availability_serializer import AvailabilitySerializer
         
         raw_data = [{
             "appointmentDt": {

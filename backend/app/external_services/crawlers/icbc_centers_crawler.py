@@ -73,36 +73,36 @@ class ICBCCentersCrawler:
                 continue
         return results
 
-    def update_or_create(self, db, center):
+    def update_or_create(self, db, center_data):
         """Save scraped data to the database."""
         try:
-            center = db.query(Center).filter(Center.pos_id == center['pos']['posId']).first()
+            existing_center = db.query(Center).filter(Center.pos_id == center_data['pos']['posId']).first()
             # TODO: refactor to **dict for cleaner code this if block and else block
-            if not center:
-                center = Center(
-                    pos_id=center['pos']['posId'],
-                    name=center['pos']['agency'],
-                    address=center['pos']['address'],
-                    city=center['pos']['city'],
-                    postal_code=center['pos']['postcode'],
-                    lng=center['pos']['lng'],
-                    lat=center['pos']['lat'],
-                    url=center['pos']['url']
+            if not existing_center:
+                new_center = Center(
+                    pos_id=center_data['pos']['posId'],
+                    name=center_data['pos']['agency'],
+                    address=center_data['pos']['address'],
+                    city=center_data['pos']['city'],
+                    postal_code=center_data['pos']['postcode'],
+                    lng=center_data['pos']['lng'],
+                    lat=center_data['pos']['lat'],
+                    url=center_data['pos']['url']
                 )
-                db.add(center)
-                logger.info(f"Saved center with pos ID: {center['pos']['posId']}.")
+                db.add(new_center)
+                logger.info(f"Saved center with pos ID: {center_data['pos']['posId']}.")
             else:
-                center.name = center['pos']['agency']
-                center.address = center['pos']['address']
-                center.city = center['pos']['city']
-                center.postal_code = center['pos']['postcode']
-                center.lng = center['pos']['lng']
-                center.lat = center['pos']['lat']
-                center.url = center['pos']['url']
-                logger.info(f"Updated center with pos ID: {center['pos']['posId']}.")
+                existing_center.name = center_data['pos']['agency']
+                existing_center.address = center_data['pos']['address']
+                existing_center.city = center_data['pos']['city']
+                existing_center.postal_code = center_data['pos']['postcode']
+                existing_center.lng = center_data['pos']['lng']
+                existing_center.lat = center_data['pos']['lat']
+                existing_center.url = center_data['pos']['url']
+                logger.info(f"Updated center with pos ID: {center_data['pos']['posId']}.")
             db.commit()
         except Exception as e:
-            logger.error(f"Failed to save center with pos ID: {center.get('pos', {}).get('posId', 'UNKNOWN')}. Error: {str(e)}")
+            logger.error(f"Failed to save center with pos ID: {center_data.get('pos', {}).get('posId', 'UNKNOWN')}. Error: {str(e)}")
             db.rollback()
 
 # Call the scraper
