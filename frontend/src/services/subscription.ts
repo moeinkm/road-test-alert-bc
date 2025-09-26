@@ -1,9 +1,9 @@
 import { Package } from '../types';
 import authService from './auth';
+import { API_ENDPOINTS } from './api/endpoints';
 
 class SubscriptionService {
   private static instance: SubscriptionService;
-  private readonly API_URL = '/api/subscriptions';
   private readonly SUBSCRIPTION_INTENT_KEY = 'subscriptionIntent';
 
   private constructor() {}
@@ -33,7 +33,7 @@ class SubscriptionService {
       throw new Error('Authentication required');
     }
 
-    const response = await fetch(this.API_URL, {
+    const response = await fetch(API_ENDPOINTS.subscriptions.create, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -57,7 +57,7 @@ class SubscriptionService {
     }
 
     try {
-      const response = await fetch(`${this.API_URL}/active`, {
+      const response = await fetch(API_ENDPOINTS.subscriptions.active, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -74,15 +74,63 @@ class SubscriptionService {
     }
   }
 
-  async cancelSubscription(): Promise<boolean> {
+  async getUserPayments(): Promise<any[]> {
     const token = authService.getToken();
     if (!token) {
       throw new Error('Authentication required');
     }
 
     try {
-      const response = await fetch(`${this.API_URL}/cancel`, {
-        method: 'POST',
+      const response = await fetch(API_ENDPOINTS.subscriptions.payments, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch payments');
+      }
+
+      return response.json();
+    } catch (error) {
+      console.error('Error fetching payments:', error);
+      throw error;
+    }
+  }
+
+  async getSubscriptionPayments(subscriptionId: number): Promise<any[]> {
+    const token = authService.getToken();
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    try {
+      const response = await fetch(API_ENDPOINTS.subscriptions.subscriptionPayments(subscriptionId), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch subscription payments');
+      }
+
+      return response.json();
+    } catch (error) {
+      console.error('Error fetching subscription payments:', error);
+      throw error;
+    }
+  }
+
+  async cancelSubscription(subscriptionId: number): Promise<boolean> {
+    const token = authService.getToken();
+    if (!token) {
+      throw new Error('Authentication required');
+    }
+
+    try {
+      const response = await fetch(API_ENDPOINTS.subscriptions.cancel(subscriptionId), {
+        method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
         },

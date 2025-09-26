@@ -51,12 +51,14 @@ class TestDataFactory:
         description: str = "Test Description",
         price: Decimal = Decimal("29.99"),
         currency: str = "cad",
+        stripe_product_id: str = None,
         stripe_price_id: str = None,
-        is_active: bool = True,
         **kwargs
     ) -> Package:
         """Create a test package with unique identifiers."""
         import uuid
+        if stripe_product_id is None:
+            stripe_product_id = f"prod_test_{uuid.uuid4().hex[:8]}"
         if stripe_price_id is None:
             stripe_price_id = f"price_test_{uuid.uuid4().hex[:8]}"
         
@@ -65,8 +67,8 @@ class TestDataFactory:
             description=description,
             price=price,
             currency=currency,
+            stripe_product_id=stripe_product_id,
             stripe_price_id=stripe_price_id,
-            is_active=is_active,
             **kwargs
         )
         db.add(package)
@@ -139,6 +141,38 @@ class TestDataFactory:
         db.commit()
         db.refresh(payment)
         return payment
+    
+    @staticmethod
+    def create_webhook_event(
+        db: Session,
+        stripe_event_id: str = None,
+        event_type = None,
+        processed: bool = False,
+        livemode: bool = False,
+        processing_error: str = None,
+        **kwargs
+    ):
+        """Create a test webhook event."""
+        import uuid
+        from app.models.webhook import WebhookEvent, WebhookEventType
+        
+        if stripe_event_id is None:
+            stripe_event_id = f"evt_test_{uuid.uuid4().hex[:8]}"
+        if event_type is None:
+            event_type = WebhookEventType.INVOICE_PAYMENT_SUCCEEDED
+        
+        webhook_event = WebhookEvent(
+            stripe_event_id=stripe_event_id,
+            event_type=event_type,
+            processed=processed,
+            livemode=livemode,
+            processing_error=processing_error,
+            **kwargs
+        )
+        db.add(webhook_event)
+        db.commit()
+        db.refresh(webhook_event)
+        return webhook_event
 
 
 # Convenience functions for common test scenarios

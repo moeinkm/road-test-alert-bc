@@ -7,6 +7,7 @@ from uuid import uuid4
 from app.models import Subscription, Payment, Package, User
 from app.models.subscription import SubscriptionStatus, PaymentStatus
 from app.core.security import get_password_hash
+from ..factories import TestDataFactory
 
 
 class TestSubscriptionModel:
@@ -15,31 +16,23 @@ class TestSubscriptionModel:
     def test_create_subscription(self, db: Session):
         """Test creating a subscription with all required fields."""
         # Create a user first
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
+        user = TestDataFactory.create_user(db, email="test@example.com")
+        
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Test Package",
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
-            stripe_price_id="price_test123",
-            is_active=True
+            stripe_product_id="prod_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         # Create subscription
-        subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id="sub_test123",
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE,
@@ -65,31 +58,24 @@ class TestSubscriptionModel:
     def test_subscription_relationships(self, db: Session):
         """Test subscription relationships with user and payments."""
         # Create user
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
+        user = TestDataFactory.create_user(db, email="test@example.com")
+        
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Test Package",
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
-            stripe_price_id="price_test123",
-            is_active=True
+            stripe_product_id="prod_test123",
+            stripe_price_id="price_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         # Create subscription
-        subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id="sub_test123",
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE
@@ -124,41 +110,31 @@ class TestSubscriptionModel:
 
     def test_subscription_status_values(self, db: Session):
         """Test subscription with different status values."""
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
+        user = TestDataFactory.create_user(db, email="test@example.com")
+        
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Test Package",
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
-            stripe_price_id="price_test123",
-            is_active=True
+            stripe_product_id="prod_test123",
+            stripe_price_id="price_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         statuses = [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELED, SubscriptionStatus.INCOMPLETE, 
                    SubscriptionStatus.INCOMPLETE_EXPIRED, SubscriptionStatus.PAST_DUE, SubscriptionStatus.TRIALING, SubscriptionStatus.UNPAID]
         
         for status in statuses:
-            subscription = Subscription(
-                user_id=user.id,
-                package_id=package.id,
+            subscription = TestDataFactory.create_subscription(
+                db,
+                user=user,
+                package=package,
                 stripe_subscription_id=f"sub_test_{status}",
                 stripe_customer_id="cus_test123",
                 status=status
             )
-            db.add(subscription)
-            db.commit()
-            db.refresh(subscription)
             
             assert subscription.status == status
             db.delete(subscription)
@@ -171,26 +147,18 @@ class TestPaymentModel:
     def test_create_payment(self, db: Session):
         """Test creating a payment with all required fields."""
         # Create user and subscription
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Test Package",
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
-            stripe_price_id="price_test123",
-            is_active=True
+            stripe_product_id="prod_test123",
+            stripe_price_id="price_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         subscription = Subscription(
             user_id=user.id,
@@ -228,13 +196,7 @@ class TestPaymentModel:
 
     def test_payment_amount_precision(self, db: Session):
         """Test payment amount precision with decimal values."""
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create package
         package = Package(
@@ -242,8 +204,8 @@ class TestPaymentModel:
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
+            stripe_product_id="prod_test123",
             stripe_price_id="price_test123",
-            is_active=True
         )
         db.add(package)
         db.commit()
@@ -286,13 +248,7 @@ class TestPaymentModel:
 
     def test_payment_status_values(self, db: Session):
         """Test payment with different status values."""
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create package
         package = Package(
@@ -300,8 +256,8 @@ class TestPaymentModel:
             description="Test Description",
             price=Decimal("29.99"),
             currency="cad",
+            stripe_product_id="prod_test123",
             stripe_price_id="price_test123",
-            is_active=True
         )
         db.add(package)
         db.commit()
@@ -347,6 +303,7 @@ class TestPackageModel:
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
+            stripe_product_id="prod_test123",
             stripe_price_id="price_test123"
         )
         

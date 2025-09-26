@@ -29,24 +29,6 @@ class PaymentStatus(PyEnum):
     REQUIRES_CONFIRMATION = "requires_confirmation"
 
 
-class WebhookEventType(PyEnum):
-    # Subscription events
-    CUSTOMER_SUBSCRIPTION_CREATED = "customer.subscription.created"
-    CUSTOMER_SUBSCRIPTION_UPDATED = "customer.subscription.updated"
-    CUSTOMER_SUBSCRIPTION_DELETED = "customer.subscription.deleted"
-    
-    # Payment events
-    INVOICE_PAYMENT_SUCCEEDED = "invoice.payment_succeeded"
-    INVOICE_PAYMENT_FAILED = "invoice.payment_failed"
-    PAYMENT_INTENT_SUCCEEDED = "payment_intent.succeeded"
-    PAYMENT_INTENT_PAYMENT_FAILED = "payment_intent.payment_failed"
-    
-    # Customer events
-    CUSTOMER_CREATED = "customer.created"
-    CUSTOMER_UPDATED = "customer.updated"
-    CUSTOMER_DELETED = "customer.deleted"
-
-
 class Subscription(Base):
     __tablename__ = "subscriptions"
     __table_args__ = (
@@ -106,7 +88,9 @@ class Payment(Base):
     id = Column(Integer, primary_key=True, index=True)
     subscription_id = Column(Integer, ForeignKey("subscriptions.id"), nullable=False, index=True)
     stripe_payment_intent_id = Column(String(255), unique=True, index=True)
-    amount = Column(Numeric(10, 2), nullable=False)
+
+    amount = Column(Numeric(10, 2), nullable=False)  # Total amount (get tax details from Stripe when needed)
+    
     currency = Column(String(3), default="cad")
     status = Column(Enum(PaymentStatus), nullable=False, index=True)
     description = Column(Text)
@@ -129,48 +113,3 @@ class Payment(Base):
         return self.status == PaymentStatus.PENDING
 
 
-class Package(Base):
-    __tablename__ = "packages"
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(255), nullable=False)
-    description = Column(Text)
-    price = Column(Numeric(10, 2), nullable=False)
-    currency = Column(String(3), default="cad")
-    stripe_price_id = Column(String(255), unique=True, index=True)
-    is_active = Column(Boolean, default=True, index=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-
-
-class WebhookEvent(Base):
-    __tablename__ = "webhook_events"
-
-    id = Column(Integer, primary_key=True, index=True)
-    stripe_event_id = Column(String(255), unique=True, index=True, nullable=False)
-    event_type = Column(Enum(WebhookEventType), nullable=False, index=True)
-    processed = Column(Boolean, default=False, index=True)
-    processing_error = Column(Text)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    processed_at = Column(DateTime(timezone=True))
-
-    def is_processed(self):
-        """Check if webhook event was processed"""
-        return self.processed
-
-    def is_payment_event(self):
-        """Check if this is a payment-related event"""
-        return self.event_type in [
-            WebhookEventType.INVOICE_PAYMENT_SUCCEEDED,
-            WebhookEventType.INVOICE_PAYMENT_FAILED,
-            WebhookEventType.PAYMENT_INTENT_SUCCEEDED,
-            WebhookEventType.PAYMENT_INTENT_PAYMENT_FAILED
-        ]
-
-    def is_subscription_event(self):
-        """Check if this is a subscription-related event"""
-        return self.event_type in [
-            WebhookEventType.CUSTOMER_SUBSCRIPTION_CREATED,
-            WebhookEventType.CUSTOMER_SUBSCRIPTION_UPDATED,
-            WebhookEventType.CUSTOMER_SUBSCRIPTION_DELETED
-        ]

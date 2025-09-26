@@ -1,9 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional
-from pydantic import BaseModel
 from uuid import UUID
-from app.models.subscription import SubscriptionStatus, PaymentStatus, WebhookEventType
+
+from pydantic import BaseModel
+
+from app.models.subscription import SubscriptionStatus, PaymentStatus
 
 
 class PackageBase(BaseModel):
@@ -11,16 +13,17 @@ class PackageBase(BaseModel):
     description: Optional[str] = None
     price: Decimal
     currency: str = "cad"
-    stripe_price_id: Optional[str] = None
-    is_active: bool = True
 
 
 class PackageCreate(PackageBase):
-    pass
+    stripe_product_id: str
+    stripe_price_id: str
 
 
 class PackageResponse(PackageBase):
     id: int
+    stripe_product_id: str
+    stripe_price_id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
 
@@ -82,9 +85,3 @@ class CreateSubscriptionRequest(BaseModel):
 class CreateSubscriptionResponse(BaseModel):
     client_secret: str
     subscription_id: int
-
-
-class WebhookEvent(BaseModel):
-    id: str
-    type: WebhookEventType
-    data: dict

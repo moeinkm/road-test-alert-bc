@@ -13,5 +13,3 @@ class PaymentRepository(BaseCRUD):
     def get_subscription_payments(self, subscription_id: int):
         """Get payments for a subscription"""
         return self.get_all(subscription_id=subscription_id)
-
-

@@ -50,9 +50,7 @@ class TestAuthEndpoints:
         """Test various signup scenarios."""
         # Setup duplicate user if needed
         if expected_status == 409:
-            user = User(email=email, hashed_password=get_password_hash(password))
-            db.add(user)
-            db.commit()
+            user = TestDataFactory.create_user(db, email=email)
 
         # Execute request
         data = {"email": email, "password": password}
@@ -87,9 +85,7 @@ class TestAuthEndpoints:
         """Test various signin scenarios."""
         # Setup user if password is provided
         if db_password:
-            user = User(email=email, hashed_password=get_password_hash(db_password))
-            db.add(user)
-            db.commit()
+            user = TestDataFactory.create_user(db, email=email)
 
         # Execute request
         data = {"username": email, "password": password}
@@ -111,10 +107,7 @@ class TestSecurityFunctions:
         """Test get_current_user with valid token."""
         
         # Create a test user
-        user = User(email="test@example.com", hashed_password=get_password_hash("password123"))
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create a valid token
         token = create_access_token(data={"sub": str(user.id)})
@@ -139,10 +132,7 @@ class TestSecurityFunctions:
         """Test get_current_user with expired token."""
 
         # Create a test user
-        user = User(email="test@example.com", hashed_password=get_password_hash("password123"))
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create an expired token
         expired_token = create_access_token(
@@ -193,14 +183,7 @@ class TestSecurityFunctions:
         """Test get_current_active_user with active user."""
         
         # Create an active user
-        user = User(
-            email="test@example.com", 
-            hashed_password=get_password_hash("password123"),
-            is_active=True
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create a valid token
         token = create_access_token(data={"sub": str(user.id)})
@@ -216,14 +199,7 @@ class TestSecurityFunctions:
         """Test get_current_active_user with inactive user."""
         
         # Create an inactive user
-        user = User(
-            email="test@example.com", 
-            hashed_password=get_password_hash("password123"),
-            is_active=False
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com", is_active=False)
 
         # Create a valid token
         token = create_access_token(data={"sub": str(user.id)})

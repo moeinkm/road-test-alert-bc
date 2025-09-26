@@ -9,11 +9,11 @@ from app.schemas.subscription import (
     PaymentResponse,
     CreateSubscriptionRequest,
     CreateSubscriptionResponse,
-    WebhookEvent,
     SubscriptionCreate,
     PackageCreate
 )
-from app.models.subscription import SubscriptionStatus, PaymentStatus, WebhookEventType
+from app.models.subscription import SubscriptionStatus, PaymentStatus
+from app.models.webhook import WebhookEventType
 
 
 class TestPackageResponse:
@@ -26,6 +26,7 @@ class TestPackageResponse:
             "name": "Basic Plan",
             "description": "Basic subscription plan",
             "price": 29.99,
+            "stripe_product_id": "prod_test123",
             "stripe_price_id": "price_test123",
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc)
@@ -47,8 +48,10 @@ class TestPackageResponse:
             "id": 1,
             "name": "Basic Plan",
             "price": 29.99,
+            "stripe_product_id": "prod_test123",
+            "stripe_price_id": "price_test123",
             "created_at": datetime.now(timezone.utc)
-            # No description, stripe_price_id, or updated_at
+            # No description or updated_at
         }
         
         package = PackageResponse(**data)
@@ -57,7 +60,7 @@ class TestPackageResponse:
         assert package.name == "Basic Plan"
         assert package.description is None
         assert package.price == Decimal("29.99")
-        assert package.stripe_price_id is None
+        assert package.stripe_price_id == "price_test123"
         assert package.created_at is not None
         assert package.updated_at is None
 
@@ -212,38 +215,6 @@ class TestCreateSubscriptionResponse:
         assert response.client_secret == "pi_test123_secret"
 
 
-class TestWebhookEvent:
-    """Test suite for WebhookEvent schema."""
-
-    def test_webhook_event_valid_data(self):
-        """Test WebhookEvent with valid data."""
-        data = {
-            "id": "evt_test123",
-            "type": WebhookEventType.INVOICE_PAYMENT_SUCCEEDED,
-            "data": {
-                "object": {
-                    "id": "in_test123",
-                    "subscription": "sub_test123"
-                }
-            }
-        }
-        
-        event = WebhookEvent(**data)
-        
-        assert event.id == "evt_test123"
-        assert event.type == WebhookEventType.INVOICE_PAYMENT_SUCCEEDED
-        assert event.data["object"]["id"] == "in_test123"
-        assert event.data["object"]["subscription"] == "sub_test123"
-
-    def test_webhook_event_invalid_data(self):
-        """Test WebhookEvent with invalid data."""
-        with pytest.raises(ValidationError):
-            WebhookEvent(
-                id="evt_test123",
-                # Missing required fields
-            )
-
-
 class TestSubscriptionCreate:
     """Test suite for SubscriptionCreate schema."""
 
@@ -277,6 +248,7 @@ class TestPackageCreate:
             "name": "Basic Plan",
             "description": "Basic subscription plan",
             "price": Decimal("29.99"),
+            "stripe_product_id": "prod_test123",
             "stripe_price_id": "price_test123"
         }
         
@@ -291,8 +263,10 @@ class TestPackageCreate:
         """Test PackageCreate with optional fields."""
         data = {
             "name": "Basic Plan",
-            "price": Decimal("29.99")
-            # No description or stripe_price_id
+            "price": Decimal("29.99"),
+            "stripe_product_id": "prod_test123",
+            "stripe_price_id": "price_test123"
+            # No description
         }
         
         package = PackageCreate(**data)
@@ -300,7 +274,7 @@ class TestPackageCreate:
         assert package.name == "Basic Plan"
         assert package.description is None
         assert package.price == Decimal("29.99")
-        assert package.stripe_price_id is None
+        assert package.stripe_price_id == "price_test123"
 
     def test_package_create_invalid_data(self):
         """Test PackageCreate with invalid data."""

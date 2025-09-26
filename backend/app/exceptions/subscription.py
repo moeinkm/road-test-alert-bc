@@ -7,7 +7,6 @@ class SubscriptionErrorCode(Enum):
     SUBSCRIPTION_NOT_FOUND = "SUBSCRIPTION_NOT_FOUND"
     SUBSCRIPTION_CONFLICT = "SUBSCRIPTION_CONFLICT"
     NO_STRIPE_SUBSCRIPTION_ID = "NO_STRIPE_SUBSCRIPTION_ID"
-    INTERNAL_ERROR = "INTERNAL_ERROR"
     STRIPE_ERROR = "STRIPE_ERROR"
 
 class SubscriptionException(Exception):
@@ -44,13 +43,4 @@ class NoStripeSubscriptionIdError(SubscriptionException):
     def __init__(self, message: str = "No Stripe subscription ID found"):
         super().__init__(SubscriptionErrorCode.NO_STRIPE_SUBSCRIPTION_ID, message, 404)
 
-class InternalSubscriptionError(SubscriptionException):
-    """Raised when there's an internal subscription error"""
-    def __init__(self, message: str = "Internal subscription error"):
-        super().__init__(SubscriptionErrorCode.INTERNAL_ERROR, message, 500)
-
-class StripeError(SubscriptionException):
-    """Raised when there's a Stripe-related error"""
-    def __init__(self, message: str = "Stripe error occurred"):
-        super().__init__(SubscriptionErrorCode.STRIPE_ERROR, message, 500)
 

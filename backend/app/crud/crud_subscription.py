@@ -1,4 +1,4 @@
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 from datetime import datetime
 
 import stripe
@@ -15,7 +15,8 @@ from app.exceptions.subscription import (
     SubscriptionNotFoundError
 )
 from app.models import Subscription, User
-from app.models.subscription import Package, SubscriptionStatus
+from app.models.subscription import SubscriptionStatus
+from app.models.package import Package
 
 # Initialize Stripe
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -46,17 +47,25 @@ class SubscriptionRepository(BaseCRUD):
 class StripeService:
     """Service class for Stripe operations"""
     
+    def verify_webhook_signature(self, payload: bytes, sig_header: str, webhook_secret: str) -> dict:
+        """Verify Stripe webhook signature and return event data"""
+        return stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+    
+    def get_product(self, product_id: str) -> Any:
+        """Get Stripe product by ID"""
+        return stripe.Product.retrieve(product_id)
+    
+    def get_active_prices(self, product_id: str, limit: int = 1) -> Any:
+        """Get active prices for a product"""
+        return stripe.Price.list(product=product_id, active=True, limit=limit)
+    
     def create_customer(self, email: str, name: str, user_id: str) -> Any:
         """Create a new Stripe customer"""
-        try:
-            return stripe.Customer.create(
-                email=email,
-                name=name,
-                metadata={"user_id": user_id}
-            )
-        except Exception as e:
-            from app.exceptions.subscription import StripeError
-            raise StripeError(f"Failed to create Stripe customer: {str(e)}")
+        return stripe.Customer.create(
+            email=email,
+            name=name,
+            metadata={"user_id": user_id}
+        )
     
     def get_customer(self, customer_id: str) -> Any:
         """Retrieve an existing Stripe customer"""
@@ -79,19 +88,15 @@ class StripeService:
     
     def cancel_subscription(self, subscription_id: str) -> Dict[str, Any]:
         """Cancel a Stripe subscription"""
-        try:
-            subscription = stripe.Subscription.modify(
-                subscription_id,
-                cancel_at_period_end=True
-            )
-            return {
-                "cancelled": False,
-                "cancel_at_period_end": True,
-                "current_period_end": datetime.fromtimestamp(subscription.current_period_end)
-            }
-        except Exception as e:
-            from app.exceptions.subscription import StripeError
-            raise StripeError(f"Failed to cancel Stripe subscription: {str(e)}")
+        subscription = stripe.Subscription.modify(
+            subscription_id,
+            cancel_at_period_end=True
+        )
+        return {
+            "cancelled": False,
+            "cancel_at_period_end": True,
+            "current_period_end": datetime.fromtimestamp(subscription.current_period_end)
+        }
 
 
 class SubscriptionService:

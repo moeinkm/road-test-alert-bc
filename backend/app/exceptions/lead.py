@@ -22,4 +22,3 @@ class InvalidCenterIdsError(LeadException):
     """Raised when invalid center IDs are provided"""
     def __init__(self, message: str = "One or more invalid test center IDs provided"):
         super().__init__(LeadErrorCode.INVALID_CENTER_IDS, message, 400)
-

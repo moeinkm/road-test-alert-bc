@@ -5,6 +5,12 @@ class WebhookErrorCode(Enum):
     INVALID_PAYLOAD = "INVALID_PAYLOAD"
     INVALID_SIGNATURE = "INVALID_SIGNATURE"
     UNKNOWN_EVENT_TYPE = "UNKNOWN_EVENT_TYPE"
+    SUBSCRIPTION_NOT_FOUND = "SUBSCRIPTION_NOT_FOUND"
+    PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND"
+    PRICE_NOT_FOUND = "PRICE_NOT_FOUND"
+    CUSTOMER_NOT_FOUND = "CUSTOMER_NOT_FOUND"
+    PROCESSING_ERROR = "PROCESSING_ERROR"
+    UNHANDLED_EVENT = "UNHANDLED_EVENT"
 
 class WebhookException(Exception):
     """Base exception for webhook processing errors"""
@@ -28,4 +34,34 @@ class UnknownEventTypeError(WebhookException):
     """Raised when webhook event type is unknown"""
     def __init__(self, event_type: str):
         super().__init__(WebhookErrorCode.UNKNOWN_EVENT_TYPE, f"Unknown event type: {event_type}", 400)
+
+class SubscriptionNotFoundError(WebhookException):
+    """Raised when subscription is not found"""
+    def __init__(self, subscription_id: str):
+        super().__init__(WebhookErrorCode.SUBSCRIPTION_NOT_FOUND, f"Subscription not found: {subscription_id}", 404)
+
+class ProductNotFoundError(WebhookException):
+    """Raised when product is not found"""
+    def __init__(self, product_id: str):
+        super().__init__(WebhookErrorCode.PRODUCT_NOT_FOUND, f"Product not found: {product_id}", 404)
+
+class PriceNotFoundError(WebhookException):
+    """Raised when price is not found"""
+    def __init__(self, price_id: str):
+        super().__init__(WebhookErrorCode.PRICE_NOT_FOUND, f"Price not found: {price_id}", 404)
+
+class CustomerNotFoundError(WebhookException):
+    """Raised when customer is not found"""
+    def __init__(self, customer_id: str):
+        super().__init__(WebhookErrorCode.CUSTOMER_NOT_FOUND, f"Customer not found: {customer_id}", 404)
+
+class WebhookProcessingError(WebhookException):
+    """Raised when webhook processing fails"""
+    def __init__(self, message: str, details: Optional[dict] = None):
+        super().__init__(WebhookErrorCode.PROCESSING_ERROR, message, 500)
+
+class UnhandledEventError(WebhookException):
+    """Raised when event type is not handled"""
+    def __init__(self, event_type: str):
+        super().__init__(WebhookErrorCode.UNHANDLED_EVENT, f"Unhandled event type: {event_type}", 400)
 

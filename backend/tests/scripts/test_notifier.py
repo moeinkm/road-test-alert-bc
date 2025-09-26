@@ -1,4 +1,3 @@
-import calendar
 import pytest
 from unittest.mock import patch, MagicMock, Mock
 from datetime import date

@@ -6,7 +6,8 @@ from uuid import uuid4
 from unittest.mock import patch
 
 from app.models import Subscription, Payment, Package, User, WebhookEvent
-from app.models.subscription import SubscriptionStatus, PaymentStatus, WebhookEventType
+from app.models.subscription import SubscriptionStatus, PaymentStatus
+from app.models.webhook import WebhookEventType
 from app.schemas.subscription import SubscriptionCreate, PackageCreate
 from app.crud.crud_subscription import SubscriptionRepository, SubscriptionService
 from app.crud.crud_package import PackageRepository
@@ -30,13 +31,7 @@ class TestSubscriptionCRUD:
     def test_create_subscription(self, db: Session, package):
         """Test creating a subscription via CRUD."""
         # Create user
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+        user = TestDataFactory.create_user(db, email="test@example.com")
 
         # Create subscription data
         subscription_data = {
@@ -57,24 +52,15 @@ class TestSubscriptionCRUD:
     def test_get_subscription_by_id(self, db: Session, package):
         """Test getting a subscription by ID."""
         # Create user and subscription
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123")
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        user = TestDataFactory.create_user(db, email="test@example.com")
+        subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id="sub_test123",
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE
         )
-        db.add(subscription)
-        db.commit()
-        db.refresh(subscription)
 
         # Get subscription
         repo = SubscriptionRepository(db)
@@ -315,6 +301,7 @@ class TestPackageCRUD:
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
+            stripe_product_id="prod_test123",
             stripe_price_id="price_test123"
         )
 
@@ -332,15 +319,13 @@ class TestPackageCRUD:
     def test_get_package_by_id(self, db: Session):
         """Test getting a package by ID."""
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
-            stripe_price_id="price_test123"
+            stripe_product_id="prod_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         # Get package
         package_repo = PackageRepository(db)
@@ -354,15 +339,14 @@ class TestPackageCRUD:
     def test_get_package_by_stripe_id(self, db: Session):
         """Test getting a package by Stripe price ID."""
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
+            stripe_product_id="prod_test123",
             stripe_price_id="price_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         # Get package by Stripe ID
         package_repo = PackageRepository(db)
@@ -376,20 +360,20 @@ class TestPackageCRUD:
     def test_get_all_packages(self, db: Session):
         """Test getting all packages."""
         # Create multiple packages
-        package1 = Package(
+        package1 = TestDataFactory.create_package(
+            db,
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
-            stripe_price_id="price_test1"
+            stripe_product_id="prod_test1"
         )
-        package2 = Package(
+        package2 = TestDataFactory.create_package(
+            db,
             name="Premium Plan",
             description="Premium subscription plan",
             price=Decimal("49.99"),
-            stripe_price_id="price_test2"
+            stripe_product_id="prod_test2"
         )
-        db.add_all([package1, package2])
-        db.commit()
 
         # Get all packages
         package_repo = PackageRepository(db)
@@ -403,15 +387,13 @@ class TestPackageCRUD:
     def test_update_package(self, db: Session):
         """Test updating a package."""
         # Create package
-        package = Package(
+        package = TestDataFactory.create_package(
+            db,
             name="Basic Plan",
             description="Basic subscription plan",
             price=Decimal("29.99"),
-            stripe_price_id="price_test123"
+            stripe_product_id="prod_test123"
         )
-        db.add(package)
-        db.commit()
-        db.refresh(package)
 
         # Update package
         package_repo = PackageRepository(db)
@@ -468,9 +450,10 @@ class TestWebhookEventCRUD:
         )
         
         # Mark as processed
-        success = webhook_repo.mark_processed("evt_test123")
+        result = webhook_repo.mark_processed("evt_test123")
         
-        assert success is True
+        assert result is not None
+        assert result.processed is True
         
         # Verify the event was marked as processed
         db.refresh(webhook_event)
@@ -488,9 +471,11 @@ class TestWebhookEventCRUD:
         )
         
         # Mark as processed with error
-        success = webhook_repo.mark_processed("evt_test123", "Processing failed")
+        result = webhook_repo.mark_processed("evt_test123", "Processing failed")
         
-        assert success is True
+        assert result is not None
+        assert result.processed is True
+        assert result.processing_error == "Processing failed"
         
         # Verify error was recorded
         db.refresh(webhook_event)
@@ -602,15 +587,14 @@ class TestCRUDTransactionHandling:
     def test_create_subscription_with_stripe_user_already_has_active_subscription(self, db: Session, user, package):
         """Test that create_subscription_with_stripe raises SubscriptionConflictError when user has active subscription."""
         # Create an existing active subscription
-        existing_subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        existing_subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id="sub_existing123",
             stripe_customer_id="cus_existing123",
             status=SubscriptionStatus.ACTIVE
         )
-        db.add(existing_subscription)
-        db.commit()
 
         with pytest.raises(SubscriptionConflictError):
             service = SubscriptionService(db)
@@ -625,15 +609,14 @@ class TestCRUDTransactionHandling:
     def test_cancel_subscription_with_stripe_no_stripe_id(self, db: Session, user, package):
         """Test that cancel_subscription_with_stripe raises NoStripeSubscriptionIdError when subscription has no Stripe ID."""
         # Create subscription without Stripe ID
-        subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id=None,
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE
         )
-        db.add(subscription)
-        db.commit()
 
         with pytest.raises(SubscriptionNotFoundError):
             service = SubscriptionService(db)
@@ -641,17 +624,16 @@ class TestCRUDTransactionHandling:
 
     @pytest.mark.skip(reason="Requires Stripe mocking - would need to mock stripe.Subscription.modify")
     def test_cancel_subscription_with_stripe_stripe_error(self, db: Session, user, package):
-        """Test that cancel_subscription_with_stripe raises StripeError when Stripe API fails."""
+        """Test that cancel_subscription_with_stripe raises Stripe error when Stripe API fails."""
         # Create subscription with Stripe ID
-        subscription = Subscription(
-            user_id=user.id,
-            package_id=package.id,
+        subscription = TestDataFactory.create_subscription(
+            db,
+            user=user,
+            package=package,
             stripe_subscription_id="sub_test123",
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE
         )
-        db.add(subscription)
-        db.commit()
 
         # This test would require mocking stripe.Subscription.modify to raise an exception
         # For now, we'll skip it as it's more of an integration test

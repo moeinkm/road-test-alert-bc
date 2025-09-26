@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.crud.crud_base import BaseCRUD
-from app.models.subscription import Package
+from app.models.package import Package
 
 
 class PackageRepository(BaseCRUD):
@@ -13,3 +13,11 @@ class PackageRepository(BaseCRUD):
     def get_active_packages(self):
         """Get all active packages"""
         return self.get_all(is_active=True)
+    
+    def get_by_stripe_product_id(self, stripe_product_id: str):
+        """Get package by Stripe product ID"""
+        return self.get_by_field('stripe_product_id', stripe_product_id)
+    
+    def get_by_stripe_price_id(self, stripe_price_id: str):
+        """Get package by Stripe price ID"""
+        return self.get_by_field('stripe_price_id', stripe_price_id)
