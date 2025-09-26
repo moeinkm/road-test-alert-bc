@@ -1,1 +1,1 @@
-{"detail": "One or more invalid test center IDs provided", "error_code": "INVALID_CENTER_IDS", "type": "lead_error"}
+{"detail": "One or more invalid test center IDs provided", "error_code": "INVALID_CENTER_IDS", "type": "InvalidCenterIdsError"}

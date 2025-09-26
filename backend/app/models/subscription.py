@@ -1,4 +1,16 @@
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey, Text, Numeric, Enum, UniqueConstraint, Index
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    DateTime,
+    Boolean,
+    ForeignKey,
+    Text,
+    Numeric,
+    Enum,
+    UniqueConstraint,
+    Index,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -32,26 +44,32 @@ class PaymentStatus(PyEnum):
 class Subscription(Base):
     __tablename__ = "subscriptions"
     __table_args__ = (
-        Index('idx_subscription_user_status', 'user_id', 'status', 
-              postgresql_where="status IN ('ACTIVE', 'TRIALING', 'PAST_DUE')"),
+        Index(
+            "idx_subscription_user_status",
+            "user_id",
+            "status",
+            postgresql_where="status IN ('ACTIVE', 'TRIALING', 'PAST_DUE')",
+        ),
     )
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    user_id = Column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+    )
     package_id = Column(Integer, ForeignKey("packages.id"), nullable=False, index=True)
-    
+
     # Stripe integration
     stripe_subscription_id = Column(String(255), unique=True, index=True)
     stripe_customer_id = Column(String(255), index=True)
-    
+
     # Subscription status
     status = Column(Enum(SubscriptionStatus), nullable=False, index=True)
-    
+
     # Billing periods
     current_period_start = Column(DateTime(timezone=True))
     current_period_end = Column(DateTime(timezone=True))
     cancel_at_period_end = Column(Boolean, default=False)
-    
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -66,7 +84,7 @@ class Subscription(Base):
         return self.status in [
             SubscriptionStatus.ACTIVE,
             SubscriptionStatus.TRIALING,
-            SubscriptionStatus.PAST_DUE
+            SubscriptionStatus.PAST_DUE,
         ]
 
     def is_canceled(self):
@@ -78,7 +96,7 @@ class Subscription(Base):
         return self.status in [
             SubscriptionStatus.CANCELED,
             SubscriptionStatus.UNPAID,
-            SubscriptionStatus.INCOMPLETE_EXPIRED
+            SubscriptionStatus.INCOMPLETE_EXPIRED,
         ]
 
 
@@ -86,11 +104,15 @@ class Payment(Base):
     __tablename__ = "payments"
 
     id = Column(Integer, primary_key=True, index=True)
-    subscription_id = Column(Integer, ForeignKey("subscriptions.id"), nullable=False, index=True)
+    subscription_id = Column(
+        Integer, ForeignKey("subscriptions.id"), nullable=False, index=True
+    )
     stripe_payment_intent_id = Column(String(255), unique=True, index=True)
 
-    amount = Column(Numeric(10, 2), nullable=False)  # Total amount (get tax details from Stripe when needed)
-    
+    amount = Column(
+        Numeric(10, 2), nullable=False
+    )  # Total amount (get tax details from Stripe when needed)
+
     currency = Column(String(3), default="cad")
     status = Column(Enum(PaymentStatus), nullable=False, index=True)
     description = Column(Text)
@@ -111,5 +133,3 @@ class Payment(Base):
     def is_pending(self):
         """Check if payment is pending"""
         return self.status == PaymentStatus.PENDING
-
-

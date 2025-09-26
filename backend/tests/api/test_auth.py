@@ -25,6 +25,7 @@ from app.exceptions.auth import (
     UserNotFoundError, 
     InactiveUserError
 )
+from tests.factories import TestDataFactory
 
 
 class TestAuthEndpoints:
@@ -85,7 +86,7 @@ class TestAuthEndpoints:
         """Test various signin scenarios."""
         # Setup user if password is provided
         if db_password:
-            user = TestDataFactory.create_user(db, email=email)
+            user = TestDataFactory.create_user(db, email=email, password=db_password)
 
         # Execute request
         data = {"username": email, "password": password}

@@ -606,14 +606,15 @@ class TestCRUDTransactionHandling:
             service = SubscriptionService(db)
             service.cancel_subscription_with_stripe(subscription_id=999)
 
-    def test_cancel_subscription_with_stripe_no_stripe_id(self, db: Session, user, package):
-        """Test that cancel_subscription_with_stripe raises NoStripeSubscriptionIdError when subscription has no Stripe ID."""
+    @patch('app.crud.crud_subscription.stripe')
+    def test_cancel_subscription_with_stripe_no_stripe_id(self, mock_stripe, db: Session, user, package):
+        """Test that cancel_subscription_with_stripe raises SubscriptionNotFoundError when subscription has no Stripe ID."""
         # Create subscription without Stripe ID
         subscription = TestDataFactory.create_subscription(
             db,
             user=user,
             package=package,
-            stripe_subscription_id=None,
+            stripe_subscription_id=None,  # Explicitly None
             stripe_customer_id="cus_test123",
             status=SubscriptionStatus.ACTIVE
         )

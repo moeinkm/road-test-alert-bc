@@ -51,6 +51,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ENV_FILE_PATH
+        extra = "allow"
 
 
 # Load settings once

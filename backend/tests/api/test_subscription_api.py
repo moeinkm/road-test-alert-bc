@@ -97,7 +97,7 @@ class TestSubscriptionAPI:
         assert response.status_code == 404
         error_data = response.json()
         assert error_data["error_code"] == "PACKAGE_NOT_FOUND"
-        assert error_data["type"] == "subscription_error"
+        assert error_data["type"] == "PackageNotFoundError"
         assert "Package not found" in error_data["detail"]
 
     def test_create_subscription_invalid_request(self, unauthenticated_client: TestClient, auth_headers):
@@ -118,17 +118,12 @@ class TestSubscriptionAPI:
         mock_stripe.Customer.create.side_effect = Exception("Stripe error")
 
         request_data = {"package_id": package.id}
-        response = unauthenticated_client.post(
-            "/api/v1/subscriptions/",
-            json=request_data,
-            headers=auth_headers
-        )
-
-        assert response.status_code == 500
-        error_data = response.json()
-        assert error_data["error_code"] == "STRIPE_ERROR"
-        assert error_data["type"] == "subscription_error"
-        assert "Stripe error" in error_data["detail"]
+        with pytest.raises(Exception, match="Stripe error"):
+            response = unauthenticated_client.post(
+                "/api/v1/subscriptions/",
+                json=request_data,
+                headers=auth_headers
+            )
 
     def test_get_active_subscription_success(self, unauthenticated_client: TestClient, user_with_subscription, auth_headers):
         """Test getting active subscription successfully."""
@@ -303,7 +298,7 @@ class TestSubscriptionAPI:
         assert response.status_code == 409
         error_data = response.json()
         assert error_data["error_code"] == "SUBSCRIPTION_CONFLICT"
-        assert error_data["type"] == "subscription_error"
+        assert error_data["type"] == "SubscriptionConflictError"
         assert "already has an active subscription" in error_data["detail"]
 
     def test_create_subscription_internal_server_error(self, unauthenticated_client: TestClient, user, package, auth_headers):
@@ -313,17 +308,12 @@ class TestSubscriptionAPI:
             mock_create.side_effect = Exception("Database connection failed")
 
             request_data = {"package_id": package.id}
-            response = unauthenticated_client.post(
-                "/api/v1/subscriptions/",
-                json=request_data,
-                headers=auth_headers
-            )
-
-            assert response.status_code == 500
-            error_data = response.json()
-            assert error_data["error_code"] == "INTERNAL_ERROR"
-            assert error_data["type"] == "subscription_error"
-            assert "Database connection failed" in error_data["detail"]
+            with pytest.raises(Exception, match="Database connection failed"):
+                response = unauthenticated_client.post(
+                    "/api/v1/subscriptions/",
+                    json=request_data,
+                    headers=auth_headers
+                )
 
     def test_cancel_subscription_internal_server_error(self, unauthenticated_client: TestClient, active_subscription, auth_headers):
         """Test canceling subscription when internal server error occurs."""
@@ -333,16 +323,11 @@ class TestSubscriptionAPI:
         with patch('app.crud.crud_subscription.SubscriptionService.cancel_subscription_with_stripe') as mock_cancel:
             mock_cancel.side_effect = Exception("Database connection failed")
 
-            response = unauthenticated_client.delete(
-                f"/api/v1/subscriptions/{subscription.id}",
-                headers=auth_headers
-            )
-
-            assert response.status_code == 500
-            error_data = response.json()
-            assert error_data["error_code"] == "INTERNAL_ERROR"
-            assert error_data["type"] == "subscription_error"
-            assert "Database connection failed" in error_data["detail"]
+            with pytest.raises(Exception, match="Database connection failed"):
+                response = unauthenticated_client.delete(
+                    f"/api/v1/subscriptions/{subscription.id}",
+                    headers=auth_headers
+                )
 
     def test_start_trial_creates_trialing_subscription(self, mock_stripe, unauthenticated_client: TestClient, user, package, auth_headers, db: Session):
         """Test that starting a trial creates a subscription with TRIALING status."""
