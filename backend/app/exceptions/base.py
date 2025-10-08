@@ -2,8 +2,16 @@
 Error types with string inheritance for JSON serialization.
 This provides type safety for error types across the application.
 """
-
+import logging
 from enum import Enum
+
+
+class BaseLoggedException(Exception):
+    """Base exception that logs the error message on instantiation"""
+    def __init__(self, message: str):
+        logging.getLogger("exceptions").error(message)
+        super().__init__(message)
+
 
 class ErrorType(str, Enum):
     """

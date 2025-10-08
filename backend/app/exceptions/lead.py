@@ -1,3 +1,4 @@
+from .base import BaseLoggedException
 from enum import Enum
 from typing import Optional
 
@@ -5,7 +6,7 @@ class LeadErrorCode(Enum):
     LEAD_ALREADY_EXISTS = "LEAD_ALREADY_EXISTS"
     INVALID_CENTER_IDS = "INVALID_CENTER_IDS"
 
-class LeadException(Exception):
+class LeadException(BaseLoggedException):
     """Base exception for lead-related errors"""
     def __init__(self, error_code: LeadErrorCode, message: str, status_code: int):
         self.error_code = error_code

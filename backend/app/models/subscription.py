@@ -1,3 +1,5 @@
+from enum import Enum as PyEnum
+
 from sqlalchemy import (
     Column,
     Integer,
@@ -8,15 +10,12 @@ from sqlalchemy import (
     Text,
     Numeric,
     Enum,
-    UniqueConstraint,
     Index,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
-from enum import Enum as PyEnum
-from datetime import datetime, timezone
 
 
 class SubscriptionStatus(PyEnum):

@@ -1,10 +1,11 @@
+from .base import BaseLoggedException
 from enum import Enum
 from typing import Optional
 
 class ValidationErrorCode(Enum):
     INVALID_DATE_RANGE = "INVALID_DATE_RANGE"
 
-class ValidationException(Exception):
+class ValidationException(BaseLoggedException):
     """Base exception for validation errors"""
     def __init__(self, error_code: ValidationErrorCode, message: str, status_code: int):
         self.error_code = error_code

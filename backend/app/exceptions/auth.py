@@ -1,12 +1,13 @@
+from .base import BaseLoggedException
 from enum import Enum
-from typing import Optional
+
 
 class AuthErrorCode(Enum):
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     INACTIVE_USER = "INACTIVE_USER"
     USER_NOT_FOUND = "USER_NOT_FOUND"
 
-class AuthException(Exception):
+class AuthException(BaseLoggedException):
     """Base exception for authentication and authorization errors"""
     def __init__(self, error_code: AuthErrorCode, message: str, status_code: int):
         self.error_code = error_code

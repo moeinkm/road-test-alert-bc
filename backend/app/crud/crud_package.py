@@ -21,3 +21,7 @@ class PackageRepository(BaseCRUD):
     def get_by_stripe_price_id(self, stripe_price_id: str):
         """Get package by Stripe price ID"""
         return self.get_by_field('stripe_price_id', stripe_price_id)
+
+    def get_all_by_stripe_price_id(self, stripe_price_id: str):
+        """Get all packages that reference the given Stripe price ID"""
+        return self.get_all(stripe_price_id=stripe_price_id)

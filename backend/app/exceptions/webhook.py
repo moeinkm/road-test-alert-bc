@@ -1,5 +1,7 @@
+from .base import BaseLoggedException
 from enum import Enum
 from typing import Optional
+
 
 class WebhookErrorCode(Enum):
     INVALID_PAYLOAD = "INVALID_PAYLOAD"
@@ -12,7 +14,7 @@ class WebhookErrorCode(Enum):
     PROCESSING_ERROR = "PROCESSING_ERROR"
     UNHANDLED_EVENT = "UNHANDLED_EVENT"
 
-class WebhookException(Exception):
+class WebhookException(BaseLoggedException):
     """Base exception for webhook processing errors"""
     def __init__(self, error_code: WebhookErrorCode, message: str, status_code: int):
         self.error_code = error_code

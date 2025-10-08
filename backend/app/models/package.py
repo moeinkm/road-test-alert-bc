@@ -12,10 +12,10 @@ class Package(Base):
     
     # Stripe integration
     stripe_product_id = Column(String(255), unique=True, index=True, nullable=False)
-    stripe_price_id = Column(String(255), unique=True, index=True, nullable=False)
-    
+    stripe_price_id = Column(String(255), unique=True, index=True)
+
     # Pricing information (for display and caching)
-    price = Column(Numeric(10, 2), nullable=False)  # Base price (get tax details from Stripe when needed)
+    price = Column(Numeric(10, 2))  # Base price (get tax details from Stripe when needed)
     currency = Column(String(3), default="cad")
     
     # Timestamps

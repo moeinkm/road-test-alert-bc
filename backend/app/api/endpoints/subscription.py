@@ -1,36 +1,38 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
-from app.crud.crud_subscription import SubscriptionService, SubscriptionRepository, PackageRepository
+from app.crud.crud_subscription import SubscriptionRepository
 from app.crud.crud_payment import PaymentRepository
 from app.db.session import get_db
 from app.exceptions.subscription import SubscriptionNotFoundError
 from app.models import User
 from app.schemas import (
-    CreateSubscriptionRequest, 
-    CreateSubscriptionResponse, 
-    PackageResponse, 
     PaymentResponse,
     SubscriptionResponse
+)
+from app.crud.crud_subscription import StripeService
+from app.schemas.subscription import (
+    CreateCheckoutSessionRequest,
+    CreateCheckoutSessionResponse
 )
 
 router = APIRouter()
 
 
-@router.post("", response_model=CreateSubscriptionResponse, status_code=status.HTTP_201_CREATED)
-async def create_subscription(
-    request: CreateSubscriptionRequest,
+@router.post("/checkout-link", response_model=CreateCheckoutSessionResponse)
+async def create_checkout_link(
+    request: CreateCheckoutSessionRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Create a new subscription for a user and return Stripe client secret"""   
-    service = SubscriptionService(db)
-    return service.create_subscription_with_stripe(
-        current_user.id, 
-        request.package_id, 
-        is_trial=False
+    """Create a Stripe Checkout Session and return the session URL."""
+    stripe_service = StripeService()
+    session = stripe_service.create_checkout_session(
+        price_id=request.price_id,
+        customer_email=current_user.email,
     )
+    return session.url
 
 
 @router.get("/active", response_model=SubscriptionResponse)
@@ -54,22 +56,6 @@ async def get_user_subscriptions(
     """Get all user subscriptions"""
     repo = SubscriptionRepository(db)
     return repo.get_user_subscriptions(current_user.id)
-
-
-@router.post("/start-trial", response_model=CreateSubscriptionResponse, status_code=status.HTTP_201_CREATED)
-async def start_trial(
-    request: CreateSubscriptionRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """Start free trial for logged-in user"""
-    
-    service = SubscriptionService(db)
-    return service.create_subscription_with_stripe(
-        current_user.id, 
-        request.package_id, 
-        is_trial=True
-    )
 
 
 @router.get("/history", response_model=list[SubscriptionResponse])
@@ -123,13 +109,3 @@ async def get_subscription_payments(
     # Get payments for this subscription
     return payment_repo.get_subscription_payments(subscription_id)
 
-
-@router.delete("/{subscription_id}", status_code=status.HTTP_200_OK)
-async def cancel_subscription(
-    subscription_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """Cancel a specific subscription by ID"""
-    service = SubscriptionService(db)
-    return service.cancel_subscription_by_id(subscription_id, current_user.id)

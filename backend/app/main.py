@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -11,7 +11,7 @@ from app.exceptions import (
     ValidationException,
     WebhookException
 )
-from app.exceptions.error_types import ErrorType
+from app.exceptions.base import ErrorType
 
 app = FastAPI(title=settings.PROJECT_NAME)
 

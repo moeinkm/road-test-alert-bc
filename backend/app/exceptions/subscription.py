@@ -1,3 +1,4 @@
+from .base import BaseLoggedException
 from enum import Enum
 from typing import Optional
 
@@ -9,7 +10,7 @@ class SubscriptionErrorCode(Enum):
     NO_STRIPE_SUBSCRIPTION_ID = "NO_STRIPE_SUBSCRIPTION_ID"
     STRIPE_ERROR = "STRIPE_ERROR"
 
-class SubscriptionException(Exception):
+class SubscriptionException(BaseLoggedException):
     """Base exception for subscription-related errors"""
     def __init__(self, error_code: SubscriptionErrorCode, message: str, status_code: int):
         self.error_code = error_code

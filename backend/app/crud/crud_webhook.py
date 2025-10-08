@@ -261,6 +261,7 @@ class ProductHandler(WebhookHandler):
         }
         
         handler = handler_map.get(event_type)
+        print(f"DEBUG: Handling product event type: {event_type}, {handler}")
         if handler:
             handler(event_data)
         else:
@@ -277,31 +278,25 @@ class ProductHandler(WebhookHandler):
             raise ProductNotFoundError("No product ID found")
         
         try:
-            prices = self.stripe_service.get_active_prices(product_id, limit=1)
-            if not prices:
-                raise ProductNotFoundError("No active price found for product")
-            
-            price = prices[0]
-            
             package_repo = PackageRepository(self.db)
             local_package = package_repo.get_by_stripe_product_id(product_id)
             
             if not local_package:
                 local_package = package_repo.create(
                     stripe_product_id=product_id,
-                    stripe_price_id=price.id,
+                    stripe_price_id=None,
                     name=product_data.get('name', ''),
                     description=product_data.get('description', ''),
-                    price=Decimal(price.unit_amount) / 100,
-                    currency=price.currency
+                    price=None,
+                    currency=None
                 )
             else:
                 local_package = package_repo.update(local_package.id,
                     name=product_data.get('name', ''),
                     description=product_data.get('description', ''),
-                    price=Decimal(price.unit_amount) / 100,
-                    currency=price.currency,
-                    stripe_price_id=price.id
+                    price=None,
+                    currency=None,
+                    stripe_price_id=None
                 )
             
         except Exception as e:
@@ -359,57 +354,65 @@ class PriceHandler(WebhookHandler):
         if not price_id or not product_id:
             raise PriceNotFoundError("No price or product ID found")
         
-        try:
-            product = self.stripe_service.get_product(product_id)
+        product = self.stripe_service.get_product(product_id)
+        
+        package_repo = PackageRepository(self.db)
+        local_package = package_repo.get_by_stripe_product_id(product_id)
+        
+        if not local_package:
+            raise ProductNotFoundError(f"No local product with product_id: {product_id} found")
+    
+        package_repo.update(local_package.id,
+            name=product.name,
+            description=product.description or '',
+            price=Decimal(price_data.get('unit_amount', 0)) / 100,
+            currency=price_data.get('currency', 'cad'),
+            stripe_price_id=price_id
+        )
             
-            package_repo = PackageRepository(self.db)
-            local_package = package_repo.get_by_stripe_product_id(product_id)
-            
-            if not local_package:
-                package_repo.create(
-                    stripe_product_id=product_id,
-                    stripe_price_id=price_id,
-                    name=product.name,
-                    description=product.description or '',
-                    price=Decimal(price_data.get('unit_amount', 0)) / 100,
-                    currency=price_data.get('currency', 'cad')
-                )
-            else:
-                package_repo.update(local_package.id,
-                    name=product.name,
-                    description=product.description or '',
-                    price=Decimal(price_data.get('unit_amount', 0)) / 100,
-                    currency=price_data.get('currency', 'cad'),
-                    stripe_price_id=price_id
-                )
-            
-        except Exception as e:
-            raise PriceNotFoundError(f"Failed to sync price: {str(e)}")
     
     def _handle_price_deleted(self, price_data: Dict[str, Any]) -> None:
         """Handle price deletion"""
         price_id = price_data.get('id')
         
         package_repo = PackageRepository(self.db)
-        local_package = package_repo.get_by_stripe_price_id(price_id)
-        
-        if local_package:
+        # Find all packages that reference the deleted price and update them in bulk.
+        packages = package_repo.get_all_by_stripe_price_id(price_id)
+
+        if not packages:
+            return
+
+        errors: List[str] = []
+        for pkg in packages:
             try:
-                product_id = local_package.stripe_product_id
-                prices = self.stripe_service.get_active_prices(product_id, limit=1)
-                
-                if prices.data:
-                    new_price = prices.data[0]
-                    package_repo.update(local_package.id,
+                product_id = pkg.stripe_product_id
+                prices = self.stripe_service.get_active_prices(product_id)
+
+                # Filter for active prices
+                active_prices = [p for p in prices.data if getattr(p, 'active', False)]
+                if active_prices:
+                    new_price = active_prices[0]
+                    package_repo.update(pkg.id,
                         stripe_price_id=new_price.id,
-                        price=Decimal(new_price.unit_amount) / 100,
+                        price=Decimal(new_price.unit_amount) / 100 if new_price.unit_amount is not None else None,
                         currency=new_price.currency
                     )
                 else:
-                    package_repo.delete(local_package.id)
-                    
+                    # No replacement price available: clear price fields (safer than deleting)
+                    package_repo.update(pkg.id,
+                        stripe_price_id=None,
+                        price=None,
+                        currency=None
+                    )
             except Exception as e:
-                raise PriceNotFoundError(f"Failed to handle price deletion: {str(e)}")
+                # Don't allow one failure to prevent other packages from being processed.
+                err_msg = f"Failed to handle price deletion for package {getattr(pkg, 'id', 'unknown')}: {str(e)}"
+                print(f"DEBUG: {err_msg}")
+                errors.append(err_msg)
+
+        if errors:
+            # Surface a grouped error for visibility but do not abort partial updates.
+            raise PriceNotFoundError("; ".join(errors))
 
 
 class WebhookService:
@@ -433,7 +436,7 @@ class WebhookService:
         """Handle incoming webhook request with all business logic"""
         # Verify webhook signature
         event = self._verify_webhook_signature(payload, sig_header, settings.STRIPE_WEBHOOK_SECRET)
-        
+        print(event['type'])
         # Convert event type to enum
         event_type_enum = self._parse_event_type(event['type'])
         
@@ -478,16 +481,21 @@ class WebhookService:
     def _is_event_already_processed(self, event_id: str) -> bool:
         """Check if event has already been processed"""
         existing_event = self.webhook_repo.get_by_stripe_id(event_id)
-        return existing_event and existing_event.processed
+        return bool(existing_event and getattr(existing_event, 'processed', False))
     
     def _create_webhook_event_record(self, event: dict, event_type_enum: WebhookEventType) -> None:
         """Create webhook event record in database"""
         # Check if event already exists to avoid duplicate key errors
         existing_event = self.webhook_repo.get_by_stripe_id(event['id'])
         if not existing_event:
+            print(f"DEBUG: Creating webhook record with event_type: {event_type_enum}")
+            print(f"DEBUG: Event type value: {event_type_enum.value}")
+            print(f"DEBUG: Event type name: {event_type_enum.name}")
+            # Pass the Enum member itself. With a str-backed Enum and Column(Enum(...))
+            # SQLAlchemy will send the enum value (e.g. 'product.created') to Postgres.
             self.webhook_repo.create(
                 stripe_event_id=event['id'],
-                event_type=event_type_enum,
+                event_type=event_type_enum.value,
                 processed=False,
                 livemode=event.get('livemode', False)
             )
@@ -499,6 +507,7 @@ class WebhookService:
             handler for handler in self.handlers 
             if handler.can_handle(event_type_enum)
         ]
+        print(f"DEBUG: Capable handlers for event type {event_type_enum.value}: {[handler.__class__.__name__ for handler in capable_handlers]}")
         
         if not capable_handlers:
             # Mark as processed even for unhandled events
@@ -509,23 +518,22 @@ class WebhookService:
         handler = capable_handlers[0]
         try:
             handler.handle(event)  # Handler processes the event (creates/updates records)
-            
+            print(f"DEBUG: Event {event['id']} of type {event_type_enum.value} processed by {handler.__class__.__name__}")
             # Mark as processed successfully
             webhook_event = self.webhook_repo.mark_processed(event['id'])
             
-            # Return response with webhook event
             return WebhookResponse(
                 success=True,
                 message="Event processed successfully",
                 event_id=event['id'],
                 event_type=event_type_enum.value,
                 webhook_event=None,  # Don't serialize SQLAlchemy object
-                processed_at=webhook_event.processed_at
+                processed_at=getattr(webhook_event, 'processed_at', None)
             )
         except Exception as e:
             # Mark as processed with error
             webhook_event = self.webhook_repo.mark_processed(event['id'], str(e))
             # Re-raise the exception to be handled by the exception handlers
             raise
-    
+
 

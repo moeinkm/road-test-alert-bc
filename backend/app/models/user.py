@@ -73,4 +73,3 @@ class UserPreference(Base):
     @days_of_week.setter
     def days_of_week(self, days):
         self.preferred_days = [day.value for day in days]
-

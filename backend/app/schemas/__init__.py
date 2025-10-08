@@ -3,6 +3,5 @@ from .lead import LeadCreate, LeadResponse, UserPreferenceResponse, UserPreferen
 from .center import CenterResponse
 from .subscription import (
     PackageResponse, SubscriptionResponse, PaymentResponse,
-    CreateSubscriptionRequest, CreateSubscriptionResponse
 )
 from .webhook import WebhookResponse

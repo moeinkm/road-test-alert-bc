@@ -1,4 +1,3 @@
-import os
 from pydantic_settings import BaseSettings
 
 ENV_FILE_PATH = ".env"
@@ -49,9 +48,10 @@ class Settings(BaseSettings):
     STRIPE_WEBHOOK_SECRET: str = ""
     STRIPE_TRIAL_PERIOD_DAYS: int = 3
 
+    FRONTEND_DOMAIN: str = "http://localhost:3000"
+
     class Config:
         env_file = ENV_FILE_PATH
-        extra = "allow"
 
 
 # Load settings once

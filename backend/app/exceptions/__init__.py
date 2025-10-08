@@ -1,3 +1,4 @@
+from .base import BaseLoggedException, ErrorType
 from .subscription import (
     SubscriptionException,
     UserNotFoundError as SubscriptionUserNotFoundError,
